@@ -4,32 +4,30 @@ import Icon from './Icon.jsx';
 import Split from './Split.jsx';
 
 /**
- * Starts a NextoHr HRMS trial via backend:
- *   POST {VITE_API_URL}/api/public/start-trial
- * Override with VITE_FORM_ENDPOINT if you need a custom URL.
+ * Submits a trial request. Super Admin approves it before a workspace is created.
+ *   POST {VITE_API_URL}/api/public/leads
  */
 const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const FORM_ENDPOINT =
   import.meta.env.VITE_FORM_ENDPOINT ||
-  (API_BASE ? `${API_BASE}/api/public/start-trial` : '');
+  (API_BASE ? `${API_BASE}/api/public/leads` : '');
 const PRODUCT_NAME = 'NextoHr';
 
-async function notifyTrialStarted({ company, loginUrl }) {
+async function notifyRequestReceived({ company }) {
   try {
     if (!('Notification' in window)) return;
     if (Notification.permission === 'default') {
       await Notification.requestPermission();
     }
     if (Notification.permission !== 'granted') return;
-    const n = new Notification(`${PRODUCT_NAME} trial ready`, {
-      body: `${company} workspace is live. Check your email for sign-in details.`,
+    const n = new Notification(`${PRODUCT_NAME} request received`, {
+      body: `${company} is waiting for Super Admin review. We will email sign-in details after approval.`,
       icon: '/assets/favicon.svg',
       badge: '/assets/favicon.svg',
-      tag: 'nextohr-trial-started',
+      tag: 'nextohr-lead-received',
     });
     n.onclick = () => {
       window.focus();
-      if (loginUrl) window.open(loginUrl, '_blank', 'noopener');
       n.close();
     };
   } catch {
@@ -99,19 +97,16 @@ export default function DemoForm({ plan, setPlan }) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(body.error || (res.status === 409 ? 'An account with this email already exists.' : 'Could not start your trial.'));
+        throw new Error(body.error || (res.status === 409 ? 'We already have a request for this email.' : 'Could not submit your request.'));
       }
       const donePayload = {
         firstName: values.name.trim().split(/\s+/)[0],
         company: values.company.trim(),
-        emailSent: !!body.emailSent,
-        loginUrl: body.loginUrl || '',
-        adminEmail: body.adminEmail || values.email.trim().toLowerCase(),
-        temporaryPassword: body.temporaryPassword || '',
+        email: values.email.trim().toLowerCase(),
         message: body.message || '',
       };
       setDone(donePayload);
-      void notifyTrialStarted({ company: donePayload.company, loginUrl: donePayload.loginUrl });
+      void notifyRequestReceived({ company: donePayload.company });
     } catch (err) {
       setStatus(err.message || 'Something went wrong starting your trial. Please try again.');
     } finally {
@@ -193,36 +188,20 @@ export default function DemoForm({ plan, setPlan }) {
           </fieldset>
 
           <button className="dform__submit" type="submit"><span className="lbl">Start free trial <Icon name="solar:arrow-right-linear" /></span><span className="spin" aria-hidden="true"></span></button>
-          <p className="dform__note"><Icon name="solar:lock-keyhole-minimalistic-bold" /> Trial modules follow your Super Admin plan · Cancel anytime before you pay.</p>
+          <p className="dform__note"><Icon name="solar:lock-keyhole-minimalistic-bold" /> Super Admin reviews every request. You get the sign-in email only after approval.</p>
           <p className="dform__status" role="status" aria-live="polite">{status}</p>
         </form>
 
         <div className="dform-done" id="demoDone" hidden={!done} tabIndex={-1} ref={doneRef}>
           <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" pathLength="1" /><path d="M25 41 l10 10 l20 -22" pathLength="1" /></svg>
-          <h3>Your trial is ready, <span className="dn-name">{done?.firstName || 'there'}</span>.</h3>
-          {done?.emailSent ? (
-            <p>We emailed sign-in details to your work inbox. Open the link in that email — it opens your company workspace.</p>
-          ) : (
-            <p>
-              Your workspace is live. {done?.temporaryPassword
-                ? <>Use email <strong>{done.adminEmail}</strong> and temporary password <strong>{done.temporaryPassword}</strong>. Click the button below to open the correct company sign-in (invite email could not be sent).</>
-                : 'Check with support if you do not receive the invite email.'}
-            </p>
-          )}
-          {done?.loginUrl && (
-            <p style={{ marginTop: 16 }}>
-              <a className="btn btn--plum" href={done.loginUrl} target="_blank" rel="noopener noreferrer">
-                Open admin sign-in <Icon name="solar:arrow-right-linear" />
-              </a>
-              <span className="dform__note" style={{ display: 'block', marginTop: 10 }}>
-                Sign-in link includes your company: <code style={{ fontSize: 12 }}>{done.loginUrl.replace(/^https?:\/\//, '')}</code>
-              </span>
-            </p>
-          )}
-          <button type="button" className="link-quiet" id="demoAgain" onClick={reset}>Start another trial</button>
+          <h3>Request received, <span className="dn-name">{done?.firstName || 'there'}</span>.</h3>
+          <p>
+            {done?.company} is with Super Admin for review. We will email <strong>{done?.email}</strong> the admin sign-in link and password only if the trial is approved.
+          </p>
+          <button type="button" className="link-quiet" id="demoAgain" onClick={reset}>Submit another request</button>
         </div>
 
-        <p className="demo-foot">Instant workspace · Modules from Super Admin plan · Billing / Upgrade after trial</p>
+        <p className="demo-foot">Reviewed by Super Admin · Sign-in email after approval · Billing after the trial</p>
       </div>
     </section>
   );
