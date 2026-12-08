@@ -6,7 +6,7 @@ const QA = [
   ['Does payroll handle Indian compliance?', 'Yes. PF with the wage ceiling, ESI eligibility, professional tax slabs and TDS are calculated for you. Loss of pay is pulled from attendance and leave automatically.'],
   ['Can employees use it on their phone?', 'Every screen is responsive. Employees can check in with GPS or face scan, apply for leave and submit work reports from any phone.'],
   ['Can we move our existing data in?', 'Import employees with row-by-row validation, and bring salary structures across from accepted offers. Our team helps you move it across during setup.'],
-  ['How is pricing decided?', 'Plans are priced on a short call, based on your team size and the modules you need. Every plan is set up with you on a 20-minute demo, using your own team as the example.'],
+  ['How is pricing decided?', 'Plans are based on your team size and the modules you need. Super Admin confirms the plan when the trial is approved.'],
 ];
 
 export default function Faq() {

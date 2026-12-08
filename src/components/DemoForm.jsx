@@ -5,12 +5,16 @@ import Split from './Split.jsx';
 
 /**
  * Submits a trial request. Super Admin approves it before a workspace is created.
- *   POST {VITE_API_URL}/api/public/leads
+ * VITE_API_URL may be the origin or already end in /api.
  */
-const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-const FORM_ENDPOINT =
-  import.meta.env.VITE_FORM_ENDPOINT ||
-  (API_BASE ? `${API_BASE}/api/public/leads` : '');
+function leadsEndpoint() {
+  const raw = String(import.meta.env.VITE_FORM_ENDPOINT || import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  if (!raw) return '';
+  if (/\/public\/leads$/.test(raw)) return raw;
+  if (/\/api$/.test(raw)) return `${raw}/public/leads`;
+  return `${raw}/api/public/leads`;
+}
+const FORM_ENDPOINT = leadsEndpoint();
 const PRODUCT_NAME = 'NextoHr';
 
 async function notifyRequestReceived({ company }) {
@@ -74,7 +78,7 @@ export default function DemoForm({ plan, setPlan }) {
     if (firstBad) { inputs.current[firstBad]?.focus(); return; }
 
     if (!FORM_ENDPOINT) {
-      setStatus('Trial API is not configured. Set VITE_API_URL in the landing .env (e.g. http://localhost:5000).');
+      setStatus('Trial API is not configured. Set VITE_API_URL in the landing .env.');
       return;
     }
 
@@ -198,10 +202,10 @@ export default function DemoForm({ plan, setPlan }) {
           <p>
             {done?.company} is with Super Admin for review. We will email <strong>{done?.email}</strong> the admin sign-in link and password only if the trial is approved.
           </p>
-          <button type="button" className="link-quiet" id="demoAgain" onClick={reset}>Submit another request</button>
+          <button type="button" className="link-quiet" id="demoAgain" onClick={reset}>Send another request</button>
         </div>
 
-        <p className="demo-foot">Reviewed by Super Admin · Sign-in email after approval · Billing after the trial</p>
+        <p className="demo-foot">Reviewed by Super Admin · Sign-in email after approval</p>
       </div>
     </section>
   );
